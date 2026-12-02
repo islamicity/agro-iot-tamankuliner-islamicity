@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated cooperative member, farmer, cashier, buyer, or admin profile synced across devices.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "farmer", "cashier", "buyer"] },
+        "cooperativeMemberId": { "type": "string", "maxLength": 48 },
+        "twoFactorEnabled": { "type": "boolean" },
+        "preferredLang": { "type": "string", "enum": ["id", "en", "ar"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "twoFactorEnabled", "preferredLang", "createdAt", "updatedAt"]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Trusted admin allowlist document for role verification.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedAt"]
+    },
+    "KumbungNode": {
+      "title": "KumbungNode",
+      "description": "IoT mushroom cultivation chamber telemetry and actuator state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "species": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "temperature": { "type": "number" },
+        "humidity": { "type": "number" },
+        "co2Ppm": { "type": "number" },
+        "lux": { "type": "number" },
+        "substrateMoisture": { "type": "number" },
+        "mistingActive": { "type": "boolean" },
+        "exhaustActive": { "type": "boolean" },
+        "uvSterilizerActive": { "type": "boolean" },
+        "autoMode": { "type": "boolean" },
+        "harvestReadinessPct": { "type": "number" },
+        "estimatedYieldKg": { "type": "number" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "location", "species", "temperature", "humidity", "co2Ppm", "lux", "substrateMoisture", "mistingActive", "exhaustActive", "uvSterilizerActive", "autoMode", "harvestReadinessPct", "estimatedYieldKg", "ownerId", "updatedAt"]
+    },
+    "WarehouseItem": {
+      "title": "WarehouseItem",
+      "description": "Multi-warehouse mushroom product inventory synced with POS.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "warehouseId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "warehouseName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "stockKg": { "type": "number" },
+        "minThresholdKg": { "type": "number" },
+        "unitPriceIdr": { "type": "number" },
+        "batchCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sku", "name", "category", "warehouseId", "warehouseName", "stockKg", "minThresholdKg", "unitPriceIdr", "batchCode", "ownerId", "updatedAt"]
+    },
+    "PosOrder": {
+      "title": "PosOrder",
+      "description": "Cooperative POS transaction and buyer shipment tracking record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "warehouseId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "customerAlias": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "totalIdr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["qris", "bank_api", "coop_wallet"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "settled", "failed"] },
+        "fulfillmentStatus": { "type": "string", "enum": ["packed", "in_transit", "delivered"] },
+        "blockchainHash": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "whatsappNotified": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderNumber", "warehouseId", "customerAlias", "totalIdr", "paymentMethod", "paymentStatus", "fulfillmentStatus", "blockchainHash", "whatsappNotified", "createdBy", "createdAt", "updatedAt"]
+    },
+    "BlockchainEvent": {
+      "title": "BlockchainEvent",
+      "description": "Immutable farm-to-market supply chain block.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "blockIndex": { "type": "number" },
+        "batchCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "stage": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "payloadHash": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "previousHash": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "blockIndex", "batchCode", "stage", "location", "actorUid", "actorName", "payloadHash", "previousHash", "verified", "createdAt"]
+    },
+    "CoopLedgerEntry": {
+      "title": "CoopLedgerEntry",
+      "description": "Cooperative farmer digital payment and banking settlement ledger.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "type": { "type": "string", "enum": ["harvest_payout", "sale_credit", "bank_settlement", "coop_fee"] },
+        "amountIdr": { "type": "number" },
+        "bankRef": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["pending", "settled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "memberUid", "memberName", "type", "amountIdr", "bankRef", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles keyed by Firebase Auth UID."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Trusted admin role registry."
+    },
+    "/kumbungs/{kumbungId}": {
+      "schema": { "$ref": "#/entities/KumbungNode" },
+      "description": "Real-time IoT mushroom chamber records."
+    },
+    "/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/WarehouseItem" },
+      "description": "Multi-warehouse mushroom stock items."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PosOrder" },
+      "description": "POS orders and buyer shipment tracking."
+    },
+    "/blockchain_events/{eventId}": {
+      "schema": { "$ref": "#/entities/BlockchainEvent" },
+      "description": "Farm-to-market supply chain verification events."
+    },
+    "/coop_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/CoopLedgerEntry" },
+      "description": "Cooperative digital payment transactions."
+    }
+  }
+}

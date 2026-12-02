@@ -1,0 +1,8 @@
+{
+  "name": "Islamicity 4B Kaffah Agro-IoT",
+  "description": "Platform superaplikasi IoT budidaya jamur otomatis berkelanjutan, rantai pasok blockchain, pembayaran digital koperasi, kasir multi-gudang, dan analitik presisi.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

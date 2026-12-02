@@ -1,0 +1,261 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'tamankuliner.islamicity@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'twoFactorEnabled', 'preferredLang', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'cooperativeMemberId', 'twoFactorEnabled', 'preferredLang', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['admin', 'farmer', 'cashier', 'buyer']
+        && (!('cooperativeMemberId' in data) || (data.cooperativeMemberId is string && data.cooperativeMemberId.size() <= 48))
+        && data.twoFactorEnabled is bool
+        && data.preferredLang in ['id', 'en', 'ar']
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidAdminEntry(data) {
+      return data.keys().hasAll(['email', 'grantedAt'])
+        && data.keys().hasOnly(['email', 'grantedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.grantedAt is string && data.grantedAt.size() >= 10 && data.grantedAt.size() <= 40;
+    }
+
+    function isValidKumbungNode(data) {
+      return data.keys().hasAll(['id', 'name', 'location', 'species', 'temperature', 'humidity', 'co2Ppm', 'lux', 'substrateMoisture', 'mistingActive', 'exhaustActive', 'uvSterilizerActive', 'autoMode', 'harvestReadinessPct', 'estimatedYieldKg', 'ownerId', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'location', 'species', 'temperature', 'humidity', 'co2Ppm', 'lux', 'substrateMoisture', 'mistingActive', 'exhaustActive', 'uvSterilizerActive', 'autoMode', 'harvestReadinessPct', 'estimatedYieldKg', 'ownerId', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.species is string && data.species.size() >= 1 && data.species.size() <= 80
+        && data.temperature is number && data.temperature >= 0 && data.temperature <= 60
+        && data.humidity is number && data.humidity >= 0 && data.humidity <= 100
+        && data.co2Ppm is number && data.co2Ppm >= 0 && data.co2Ppm <= 10000
+        && data.lux is number && data.lux >= 0 && data.lux <= 50000
+        && data.substrateMoisture is number && data.substrateMoisture >= 0 && data.substrateMoisture <= 100
+        && data.mistingActive is bool
+        && data.exhaustActive is bool
+        && data.uvSterilizerActive is bool
+        && data.autoMode is bool
+        && data.harvestReadinessPct is number && data.harvestReadinessPct >= 0 && data.harvestReadinessPct <= 100
+        && data.estimatedYieldKg is number && data.estimatedYieldKg >= 0 && data.estimatedYieldKg <= 100000
+        && isValidId(data.ownerId)
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidWarehouseItem(data) {
+      return data.keys().hasAll(['id', 'sku', 'name', 'category', 'warehouseId', 'warehouseName', 'stockKg', 'minThresholdKg', 'unitPriceIdr', 'batchCode', 'ownerId', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'sku', 'name', 'category', 'warehouseId', 'warehouseName', 'stockKg', 'minThresholdKg', 'unitPriceIdr', 'batchCode', 'ownerId', 'updatedAt'])
+        && isValidId(data.id)
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.warehouseId is string && data.warehouseId.size() >= 1 && data.warehouseId.size() <= 64
+        && data.warehouseName is string && data.warehouseName.size() >= 1 && data.warehouseName.size() <= 100
+        && data.stockKg is number && data.stockKg >= 0 && data.stockKg <= 1000000
+        && data.minThresholdKg is number && data.minThresholdKg >= 0 && data.minThresholdKg <= 100000
+        && data.unitPriceIdr is number && data.unitPriceIdr >= 0 && data.unitPriceIdr <= 1000000000
+        && data.batchCode is string && data.batchCode.size() >= 1 && data.batchCode.size() <= 64
+        && isValidId(data.ownerId)
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidPosOrder(data) {
+      return data.keys().hasAll(['id', 'orderNumber', 'warehouseId', 'customerAlias', 'totalIdr', 'paymentMethod', 'paymentStatus', 'fulfillmentStatus', 'blockchainHash', 'whatsappNotified', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderNumber', 'warehouseId', 'customerAlias', 'totalIdr', 'paymentMethod', 'paymentStatus', 'fulfillmentStatus', 'blockchainHash', 'whatsappNotified', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 48
+        && data.warehouseId is string && data.warehouseId.size() >= 1 && data.warehouseId.size() <= 64
+        && data.customerAlias is string && data.customerAlias.size() >= 1 && data.customerAlias.size() <= 100
+        && data.totalIdr is number && data.totalIdr >= 0 && data.totalIdr <= 10000000000
+        && data.paymentMethod in ['qris', 'bank_api', 'coop_wallet']
+        && data.paymentStatus in ['pending', 'settled', 'failed']
+        && data.fulfillmentStatus in ['packed', 'in_transit', 'delivered']
+        && data.blockchainHash is string && data.blockchainHash.size() >= 16 && data.blockchainHash.size() <= 128
+        && data.whatsappNotified is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidBlockchainEvent(data) {
+      return data.keys().hasAll(['id', 'blockIndex', 'batchCode', 'stage', 'location', 'actorUid', 'actorName', 'payloadHash', 'previousHash', 'verified', 'createdAt'])
+        && data.keys().hasOnly(['id', 'blockIndex', 'batchCode', 'stage', 'location', 'actorUid', 'actorName', 'payloadHash', 'previousHash', 'verified', 'createdAt'])
+        && isValidId(data.id)
+        && data.blockIndex is number && data.blockIndex >= 0 && data.blockIndex <= 10000000
+        && data.batchCode is string && data.batchCode.size() >= 1 && data.batchCode.size() <= 64
+        && data.stage is string && data.stage.size() >= 1 && data.stage.size() <= 64
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.payloadHash is string && data.payloadHash.size() >= 32 && data.payloadHash.size() <= 128
+        && data.previousHash is string && data.previousHash.size() >= 32 && data.previousHash.size() <= 128
+        && data.verified is bool
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidCoopLedgerEntry(data) {
+      return data.keys().hasAll(['id', 'memberUid', 'memberName', 'type', 'amountIdr', 'bankRef', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'memberUid', 'memberName', 'type', 'amountIdr', 'bankRef', 'status', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.memberUid)
+        && data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 100
+        && data.type in ['harvest_payout', 'sale_credit', 'bank_settlement', 'coop_fee']
+        && data.amountIdr is number && data.amountIdr >= 0 && data.amountIdr <= 10000000000
+        && data.bankRef is string && data.bankRef.size() >= 1 && data.bankRef.size() <= 64
+        && data.status in ['pending', 'settled']
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isVerified() && request.auth.uid == userId));
+      allow list: if isBootstrapAdmin();
+      allow create, update: if isValidId(userId) && isVerified() && isValidAdminEntry(incoming()) && isAdmin();
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isAdmin());
+      allow list: if isBootstrapAdmin() || (isVerified() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId) && isVerified() && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && request.auth.uid == userId
+        && (incoming().role != 'admin' || isBootstrapAdmin());
+      allow update: if isValidId(userId) && isVerified() && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'twoFactorEnabled', 'preferredLang', 'cooperativeMemberId', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /kumbungs/{kumbungId} {
+      allow get: if isValidId(kumbungId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isBootstrapAdmin());
+      allow create: if isValidId(kumbungId) && isVerified() && isValidKumbungNode(incoming())
+        && incoming().id == kumbungId
+        && (incoming().ownerId == request.auth.uid || isAdmin());
+      allow update: if isValidId(kumbungId) && isVerified() && isValidKumbungNode(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['temperature', 'humidity', 'co2Ppm', 'lux', 'substrateMoisture', 'mistingActive', 'exhaustActive', 'uvSterilizerActive', 'autoMode', 'harvestReadinessPct', 'estimatedYieldKg', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(kumbungId) && isAdmin();
+    }
+
+    match /inventory/{itemId} {
+      allow get: if isValidId(itemId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isBootstrapAdmin());
+      allow create: if isValidId(itemId) && isVerified() && isValidWarehouseItem(incoming())
+        && incoming().id == itemId
+        && (incoming().ownerId == request.auth.uid || isAdmin());
+      allow update: if isValidId(itemId) && isVerified() && isValidWarehouseItem(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['stockKg', 'minThresholdKg', 'unitPriceIdr', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerified() && (existing().createdBy == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().createdBy == request.auth.uid || isBootstrapAdmin());
+      allow create: if isValidId(orderId) && isVerified() && isValidPosOrder(incoming())
+        && incoming().id == orderId
+        && (incoming().createdBy == request.auth.uid || isAdmin());
+      allow update: if isValidId(orderId) && isVerified() && isValidPosOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid
+            && existing().fulfillmentStatus != 'delivered'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'fulfillmentStatus', 'whatsappNotified', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /blockchain_events/{eventId} {
+      allow get: if isValidId(eventId) && isVerified() && (existing().actorUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().actorUid == request.auth.uid || isBootstrapAdmin());
+      allow create: if isValidId(eventId) && isVerified() && isValidBlockchainEvent(incoming())
+        && incoming().id == eventId
+        && (incoming().actorUid == request.auth.uid || isAdmin());
+      allow update: if isValidId(eventId) && isVerified() && isValidBlockchainEvent(incoming()) && isAdmin();
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    match /coop_ledger/{entryId} {
+      allow get: if isValidId(entryId) && isVerified() && (existing().memberUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().memberUid == request.auth.uid || isBootstrapAdmin());
+      allow create: if isValidId(entryId) && isVerified() && isValidCoopLedgerEntry(incoming())
+        && incoming().id == entryId
+        && (incoming().memberUid == request.auth.uid || isAdmin());
+      allow update: if isValidId(entryId) && isVerified() && isValidCoopLedgerEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().memberUid == existing().memberUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            existing().memberUid == request.auth.uid
+            && existing().status != 'settled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'bankRef'])
+          )
+        );
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+  }
+}
